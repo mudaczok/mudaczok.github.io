@@ -29,7 +29,6 @@
 {%- endif %}
 
 <!-- Favicons & App Icons -->
-<link rel="icon" type="image/svg+xml" href="{{ '/assets/images/favicon.svg' | relative_url }}" />
 <link rel="icon" type="image/webp" href="{{ '/assets/images/favicon.webp' | relative_url }}" />
 <link rel="apple-touch-icon" href="{{ '/assets/images/favicon.webp' | relative_url }}" />
 
@@ -107,22 +106,4 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": {{ page.title | jsonify }},
-          "item": "{{ canonical_url }}"
-        }
-      ]
-    }
-  ]
-}
-</script>
-{%- else %}
-<script type="application/ld+json">
-{
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "WebSite",
-      "@id": "{{ '/' | absolute_url }}#website",
-      "url": "{{ '/' | absolute_url }}",
-      "name": {{ site.title | jsonify }},
-      "description": {{ site
+          "name": {{ page.title
