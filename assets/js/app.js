@@ -101,9 +101,44 @@
     }
   }
 
+  // Load Prism.js on demand if code blocks exist
+  function loadSyntaxHighlighting(contentArea) {
+    var codeBlocks = contentArea.querySelectorAll('pre code');
+    if (!codeBlocks.length) return;
+
+    codeBlocks.forEach(function (codeEl) {
+      var preEl = codeEl.parentElement;
+      if (preEl && preEl.parentElement && preEl.parentElement.className.indexOf('language-') !== -1) {
+        codeEl.className = preEl.parentElement.className;
+      }
+      if (!codeEl.className) {
+        codeEl.className = 'language-javascript';
+      }
+    });
+
+    window.Prism = window.Prism || {};
+    window.Prism.manual = true;
+
+    var coreScript = document.createElement('script');
+    coreScript.src = 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-core.min.js';
+    coreScript.onload = function () {
+      var autoScript = document.createElement('script');
+      autoScript.src = 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/plugins/autoloader/prism-autoloader.min.js';
+      autoScript.onload = function () {
+        if (window.Prism && window.Prism.plugins && window.Prism.plugins.autoloader) {
+          window.Prism.plugins.autoloader.languages_path = 'https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/';
+        }
+        if (window.Prism && window.Prism.highlightAllUnder) {
+          window.Prism.highlightAllUnder(contentArea);
+        }
+      };
+      document.head.appendChild(autoScript);
+    };
+    document.head.appendChild(coreScript);
+  }
+
   // Global click delegation
   document.addEventListener('click', function (e) {
-    // 1. Theme switcher
     if (e.target.closest('#theme-toggle')) {
       var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
       var next = current === 'dark' ? 'light' : 'dark';
@@ -114,7 +149,6 @@
       return;
     }
 
-    // 2. Search toggle
     if (e.target.closest('#search-toggle')) {
       var headerSearch = document.getElementById('header-search');
       var input = document.getElementById('search-input');
@@ -129,7 +163,6 @@
       return;
     }
 
-    // 3. Clear search
     if (e.target.closest('#search-clear')) {
       var inputEl = document.getElementById('search-input');
       var clearEl = document.getElementById('search-clear');
@@ -140,7 +173,6 @@
       return;
     }
 
-    // 4. Share / Copy post link
     var shareBtn = e.target.closest('#share-post-btn');
     if (shareBtn) {
       var postUrl = shareBtn.getAttribute('data-url') || window.location.href;
@@ -167,14 +199,12 @@
       return;
     }
 
-    // 5. Image Lightbox trigger
     var clickedImg = e.target.closest('.post-content img, .page-card img');
     if (clickedImg && !clickedImg.closest('a')) {
       openLightbox(clickedImg);
       return;
     }
 
-    // 6. Close search dropdown when clicking outside
     if (!e.target.closest('.header-search')) {
       var dd = document.getElementById('search-dropdown');
       if (dd) dd.hidden = true;
@@ -265,7 +295,7 @@
     }
   });
 
-  // Content enhancements: lazy images, copy code buttons, heading anchors
+  // Content enhancements: lazy images, copy code/spoiler buttons, syntax highlighting, heading anchors
   function initContentEnhancements() {
     var contentArea = document.querySelector('.post-content, .page-card');
     if (!contentArea || contentArea.dataset.enhanced === '1') return;
@@ -280,6 +310,32 @@
       }
     });
 
+    // Copy button inside spoilers
+    contentArea.querySelectorAll('.post-spoiler .spoiler-body').forEach(function (spoilerBody) {
+      var copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'copy-spoiler-btn';
+      copyBtn.textContent = 'Copy';
+      copyBtn.setAttribute('aria-label', 'Copy spoiler text');
+
+      copyBtn.addEventListener('click', function () {
+        var clone = spoilerBody.cloneNode(true);
+        var btnInside = clone.querySelector('.copy-spoiler-btn');
+        if (btnInside) btnInside.remove();
+        copyText(clone.innerText.trim()).then(function () {
+          copyBtn.textContent = 'Copied!';
+          copyBtn.classList.add('copied');
+          setTimeout(function () {
+            copyBtn.textContent = 'Copy';
+            copyBtn.classList.remove('copied');
+          }, 1800);
+        });
+      });
+
+      spoilerBody.appendChild(copyBtn);
+    });
+
+    // Copy button on code blocks
     contentArea.querySelectorAll('pre').forEach(function (pre) {
       var wrapper = document.createElement('div');
       wrapper.className = 'code-block-wrap';
@@ -306,6 +362,8 @@
 
       wrapper.appendChild(copyBtn);
     });
+
+    loadSyntaxHighlighting(contentArea);
 
     var usedIds = {};
     contentArea.querySelectorAll('h2, h3, h4').forEach(function (heading, idx) {
