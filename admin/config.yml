@@ -27,7 +27,7 @@ collections:
     folder: "_posts"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
-    summary: "{{date | date('DD.MM.YYYY')}} — {{title}}{% if not published %} [ЧЕРНОВИК]{% endif %}"
+    summary: "{{date | date('DD.MM.YYYY')}} — {{title}}"
     sortable_fields: ["date", "title", "published"]
     fields:
       - { label: "Заголовок", name: "title", widget: "string" }
