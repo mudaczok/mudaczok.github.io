@@ -13,6 +13,7 @@
         overflow: hidden;
         background: #ffffff;
         color: #18181b;
+        margin-top: 4px;
       }
       .tui-custom-wrap .toastui-editor-defaultUI {
         border-color: #d4d4d8;
@@ -72,16 +73,14 @@
     <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
     <script>
       (function () {
-        if (!window.CMS || !window.toastui) return;
+        if (window.CMS) {
+          CMS.registerPreviewStyle('/assets/css/style.css');
+          CMS.registerPreviewStyle(
+            'body { padding: 1.5rem; background: var(--surface); color: var(--text); max-width: 720px; margin: 0 auto; }',
+            { raw: true }
+          );
+        }
 
-        // Подключаем стили сайта в окно живого предпросмотра Sveltia CMS
-        CMS.registerPreviewStyle('/assets/css/style.css');
-        CMS.registerPreviewStyle(
-          'body { padding: 1.5rem; background: var(--surface); color: var(--text); max-width: 720px; margin: 0 auto; }',
-          { raw: true }
-        );
-
-        // Русские всплывающие подсказки для всех кнопок панели инструментов
         function applyRussianTooltips(rootEl) {
           var tooltips = {
             'heading': 'Заголовок (H1–H6)',
@@ -126,159 +125,171 @@
           return button;
         }
 
-        // Регистрируем кастомный виджет "rich_editor" на базе Toast UI Editor
-        CMS.registerWidget({
-          name: 'rich_editor',
-          control: function (props) {
-            var container = document.createElement('div');
-            container.className = 'tui-custom-wrap';
+        function syncTextarea(textarea, value) {
+          var setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
+          setter.call(textarea, value);
+          textarea.dispatchEvent(new Event('input', { bubbles: true }));
+          textarea.dispatchEvent(new Event('change', { bubbles: true }));
+        }
 
-            var editorHost = document.createElement('div');
-            container.appendChild(editorHost);
+        function enhanceBodyTextarea(textarea) {
+          if (!window.toastui || textarea.dataset.tuiEnhanced === '1') return;
+          textarea.dataset.tuiEnhanced = '1';
 
-            var footerBar = document.createElement('div');
-            footerBar.className = 'tui-editor-footer-bar';
-            var statsEl = document.createElement('span');
-            statsEl.textContent = 'Слов: 0';
-            footerBar.appendChild(statsEl);
+          var hostWrapper = textarea.parentElement;
+          if (!hostWrapper) return;
 
-            var rightActions = document.createElement('div');
-            var fullscreenBtn = document.createElement('button');
-            fullscreenBtn.type = 'button';
-            fullscreenBtn.className = 'tui-media-picker-btn';
-            fullscreenBtn.textContent = '⛶ На весь экран';
-            fullscreenBtn.title = 'Развернуть или свернуть окно редактора';
-            rightActions.appendChild(fullscreenBtn);
-            footerBar.appendChild(rightActions);
-            container.appendChild(footerBar);
+          // Скрываем стандартное текстовое поле и его шапку, но оставляем в DOM для Sveltia CMS
+          textarea.style.display = 'none';
+          var siblingToolbar = hostWrapper.querySelector('[role="toolbar"]');
+          if (siblingToolbar) siblingToolbar.style.display = 'none';
 
-            var isFullscreen = false;
-            var editorInstance = null;
-            var internalChange = false;
+          var container = document.createElement('div');
+          container.className = 'tui-custom-wrap';
 
-            function updateStats(mdText) {
-              var clean = (mdText || '').trim();
-              var words = clean ? clean.split(/\s+/).length : 0;
-              statsEl.textContent = 'Слов: ' + words + ' · Символов: ' + clean.length;
-            }
+          var editorHost = document.createElement('div');
+          container.appendChild(editorHost);
 
-            function insertRawHtmlBlock(htmlSnippet) {
-              if (!editorInstance) return;
-              var currentMd = editorInstance.getMarkdown();
-              var nextMd = (currentMd ? currentMd + '\n\n' : '') + htmlSnippet + '\n\n';
-              editorInstance.setMarkdown(nextMd, false);
-              internalChange = true;
-              props.onChange(nextMd);
-              updateStats(nextMd);
-            }
+          var footerBar = document.createElement('div');
+          footerBar.className = 'tui-editor-footer-bar';
+          var statsEl = document.createElement('span');
+          statsEl.textContent = 'Слов: 0 · Символов: 0';
+          footerBar.appendChild(statsEl);
 
-            // Кнопка 1: Выноска (Callout)
-            var calloutBtn = createCustomButton('💡', 'Вставить выноску (Примечание / Совет / Важно)', function () {
-              var typeInput = window.prompt('Тип выноски: note (Примечание), tip (Совет) или warning (Важно)', 'note');
-              if (typeInput === null) return;
-              var type = ['note', 'tip', 'warning'].indexOf(typeInput.trim().toLowerCase()) !== -1
-                ? typeInput.trim().toLowerCase()
-                : 'note';
-              var title = window.prompt('Заголовок выноски:', type === 'tip' ? 'Совет' : (type === 'warning' ? 'Важно' : 'Примечание'));
-              if (title === null) return;
-              var text = window.prompt('Текст внутри выноски:', '');
-              if (text === null) return;
+          var fullscreenBtn = document.createElement('button');
+          fullscreenBtn.type = 'button';
+          fullscreenBtn.className = 'tui-media-picker-btn';
+          fullscreenBtn.textContent = '⛶ На весь экран';
+          fullscreenBtn.title = 'Развернуть или свернуть окно редактора';
+          footerBar.appendChild(fullscreenBtn);
+          container.appendChild(footerBar);
 
-              var safeTitle = title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-              var safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-              insertRawHtmlBlock('<div class="callout callout-' + type + '"><strong>' + safeTitle + '</strong><p>' + safeText + '</p></div>');
-            });
+          hostWrapper.insertBefore(container, textarea);
 
-            // Кнопка 2: Спойлер
-            var spoilerBtn = createCustomButton('👁', 'Вставить спойлер (скрытый текст под кнопкой)', function () {
-              var summary = window.prompt('Текст на кнопке спойлера:', 'Нажмите, чтобы раскрыть');
-              if (summary === null) return;
-              var body = window.prompt('Скрытый текст внутри спойлера:', '');
-              if (body === null) return;
+          var isFullscreen = false;
+          var editorInstance = null;
 
-              var safeSummary = summary.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-              var safeBody = body.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-              insertRawHtmlBlock('<details class="post-spoiler"><summary>' + safeSummary + '</summary><div class="spoiler-body">' + safeBody + '</div></details>');
-            });
-
-            // Кнопка 3: Видео YouTube
-            var youtubeBtn = createCustomButton('▶', 'Вставить видео с YouTube по ссылке', function () {
-              var url = window.prompt('Вставьте ссылку на видео YouTube:', '');
-              if (!url) return;
-              var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-              var m = url.trim().match(reg);
-              var id = m ? m[1] : url.trim();
-              if (!id) return;
-              insertRawHtmlBlock('<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>');
-            });
-
-            setTimeout(function () {
-              editorInstance = new toastui.Editor({
-                el: editorHost,
-                height: '520px',
-                initialEditType: 'wysiwyg',
-                previewStyle: 'tab',
-                initialValue: props.value || '',
-                usageStatistics: false,
-                toolbarItems: [
-                  ['heading', 'bold', 'italic', 'strike'],
-                  ['hr', 'quote'],
-                  ['ul', 'ol', 'task', 'indent', 'outdent'],
-                  ['table', 'image', 'link'],
-                  ['code', 'codeblock'],
-                  [
-                    { el: calloutBtn, name: 'callout', tooltip: 'Вставить выноску (Примечание / Совет / Важно)' },
-                    { el: spoilerBtn, name: 'spoiler', tooltip: 'Вставить спойлер (скрытый текст)' },
-                    { el: youtubeBtn, name: 'youtube', tooltip: 'Вставить видео YouTube' }
-                  ]
-                ],
-                events: {
-                  change: function () {
-                    var md = editorInstance.getMarkdown();
-                    internalChange = true;
-                    props.onChange(md);
-                    updateStats(md);
-                  }
-                }
-              });
-
-              applyRussianTooltips(container);
-              updateStats(props.value || '');
-            }, 0);
-
-            fullscreenBtn.addEventListener('click', function () {
-              isFullscreen = !isFullscreen;
-              if (isFullscreen) {
-                container.style.position = 'fixed';
-                container.style.inset = '12px';
-                container.style.zIndex = '9999';
-                container.style.boxShadow = '0 25px 50px -12px rgba(0,0,0,0.45)';
-                if (editorInstance) editorInstance.setHeight('calc(100vh - 64px)');
-                fullscreenBtn.textContent = '✕ Свернуть';
-              } else {
-                container.style.position = '';
-                container.style.inset = '';
-                container.style.zIndex = '';
-                container.style.boxShadow = '';
-                if (editorInstance) editorInstance.setHeight('520px');
-                fullscreenBtn.textContent = '⛶ На весь экран';
-              }
-            });
-
-            return {
-              element: container,
-              update: function (nextProps) {
-                if (internalChange) {
-                  internalChange = false;
-                  return;
-                }
-                if (editorInstance && nextProps.value !== editorInstance.getMarkdown()) {
-                  editorInstance.setMarkdown(nextProps.value || '', false);
-                  updateStats(nextProps.value || '');
-                }
-              }
-            };
+          function updateStats(mdText) {
+            var clean = (mdText || '').trim();
+            var words = clean ? clean.split(/\s+/).length : 0;
+            statsEl.textContent = 'Слов: ' + words + ' · Символов: ' + clean.length;
           }
+
+          function insertRawHtmlBlock(htmlSnippet) {
+            if (!editorInstance) return;
+            var currentMd = editorInstance.getMarkdown();
+            var nextMd = (currentMd ? currentMd + '\n\n' : '') + htmlSnippet + '\n\n';
+            editorInstance.setMarkdown(nextMd, false);
+            syncTextarea(textarea, nextMd);
+            updateStats(nextMd);
+          }
+
+          var calloutBtn = createCustomButton('💡', 'Вставить выноску (Примечание / Совет / Важно)', function () {
+            var typeInput = window.prompt('Тип выноски: note (Примечание), tip (Совет) или warning (Важно)', 'note');
+            if (typeInput === null) return;
+            var type = ['note', 'tip', 'warning'].indexOf(typeInput.trim().toLowerCase()) !== -1
+              ? typeInput.trim().toLowerCase()
+              : 'note';
+            var title = window.prompt('Заголовок выноски:', type === 'tip' ? 'Совет' : (type === 'warning' ? 'Важно' : 'Примечание'));
+            if (title === null) return;
+            var text = window.prompt('Текст внутри выноски:', '');
+            if (text === null) return;
+
+            var safeTitle = title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            insertRawHtmlBlock('<div class="callout callout-' + type + '"><strong>' + safeTitle + '</strong><p>' + safeText + '</p></div>');
+          });
+
+          var spoilerBtn = createCustomButton('👁', 'Вставить спойлер (скрытый текст под кнопкой)', function () {
+            var summary = window.prompt('Текст на кнопке спойлера:', 'Нажмите, чтобы раскрыть');
+            if (summary === null) return;
+            var body = window.prompt('Скрытый текст внутри спойлера:', '');
+            if (body === null) return;
+
+            var safeSummary = summary.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var safeBody = body.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            insertRawHtmlBlock('<details class="post-spoiler"><summary>' + safeSummary + '</summary><div class="spoiler-body">' + safeBody + '</div></details>');
+          });
+
+          var youtubeBtn = createCustomButton('▶', 'Вставить видео с YouTube по ссылке', function () {
+            var url = window.prompt('Вставьте ссылку на видео YouTube:', '');
+            if (!url) return;
+            var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            var m = url.trim().match(reg);
+            var id = m ? m[1] : url.trim();
+            if (!id) return;
+            insertRawHtmlBlock('<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>');
+          });
+
+          editorInstance = new toastui.Editor({
+            el: editorHost,
+            height: '520px',
+            initialEditType: 'wysiwyg',
+            previewStyle: 'tab',
+            initialValue: textarea.value || '',
+            usageStatistics: false,
+            toolbarItems: [
+              ['heading', 'bold', 'italic', 'strike'],
+              ['hr', 'quote'],
+              ['ul', 'ol', 'task', 'indent', 'outdent'],
+              ['table', 'image', 'link'],
+              ['code', 'codeblock'],
+              [
+                { el: calloutBtn, name: 'callout', tooltip: 'Вставить выноску (Примечание / Совет / Важно)' },
+                { el: spoilerBtn, name: 'spoiler', tooltip: 'Вставить спойлер (скрытый текст)' },
+                { el: youtubeBtn, name: 'youtube', tooltip: 'Вставить видео YouTube' }
+              ]
+            ],
+            events: {
+              change: function () {
+                var md = editorInstance.getMarkdown();
+                syncTextarea(textarea, md);
+                updateStats(md);
+              }
+            }
+          });
+
+          applyRussianTooltips(container);
+          updateStats(textarea.value || '');
+
+          fullscreenBtn.addEventListener('click', function () {
+            isFullscreen = !isFullscreen;
+            if (isFullscreen) {
+              container.style.position = 'fixed';
+              container.style.inset = '12px';
+              container.style.zIndex = '9999';
+              container.style.boxShadow = '0 25px 50px -12px rgba(0,0,0,0.45)';
+              editorInstance.setHeight('calc(100vh - 64px)');
+              fullscreenBtn.textContent = '✕ Свернуть';
+            } else {
+              container.style.position = '';
+              container.style.inset = '';
+              container.style.zIndex = '';
+              container.style.boxShadow = '';
+              editorInstance.setHeight('520px');
+              fullscreenBtn.textContent = '⛶ На весь экран';
+            }
+          });
+        }
+
+        function scanForMarkdownFields() {
+          document.querySelectorAll('section[data-key="body"] textarea, [data-field="body"] textarea').forEach(enhanceBodyTextarea);
+          // Фолбэк, если Sveltia использует другую обёртку для markdown-поля
+          document.querySelectorAll('textarea').forEach(function (ta) {
+            var section = ta.closest('section');
+            if (section && section.getAttribute('data-widget') === 'markdown') {
+              enhanceBodyTextarea(ta);
+            }
+          });
+        }
+
+        var observer = new MutationObserver(function () {
+          scanForMarkdownFields();
+        });
+
+        observer.observe(document.documentElement, {
+          childList: true,
+          subtree: true
         });
       })();
     </script>
