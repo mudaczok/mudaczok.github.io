@@ -690,16 +690,13 @@ body {
   background: var(--surface-hover);
 }
 
-/* Адаптивное видео из редактора (строго в рамках карточки на iPhone Safari) */
+/* Адаптивное видео из редактора (железобетонно для iPhone Safari) */
 .video-embed {
   position: relative;
   display: block;
   width: 100%;
   max-width: 100%;
-  min-width: 0;
-  contain: inline-size;
-  height: 0;
-  padding-bottom: 56.25%;
+  aspect-ratio: 16 / 9;
   margin: 1.5rem 0;
   border-radius: 12px;
   overflow: hidden;
@@ -709,11 +706,10 @@ body {
 
 .video-embed iframe {
   position: absolute;
-  inset: 0;
-  width: 100% !important;
-  min-width: 0 !important;
-  max-width: 100% !important;
-  height: 100% !important;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
   border: 0;
   display: block;
 }
@@ -1318,10 +1314,14 @@ body {
   }
 
   .post-layout > *,
+  .post-column,
   .post-card,
+  .post-content,
+  .video-embed,
   .sidebar {
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
   }
 }
 
