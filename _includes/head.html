@@ -1,0 +1,170 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+{%- assign page_title = site.title -%}
+{%- if page.title -%}
+  {%- capture page_title -%}{{ page.title }} — {{ site.title }}{%- endcapture -%}
+{%- endif -%}
+{%- assign page_desc = page.excerpt | default: site.description | strip_html | normalize_whitespace | truncate: 160 -%}
+{%- assign canonical_url = page.url | replace: 'index.html', '' | absolute_url -%}
+{%- assign og_image = '/assets/images/avatar.jpg' | absolute_url -%}
+{%- if page.image -%}
+  {%- assign og_image = page.image | absolute_url -%}
+{%- elsif page.content contains '<img' -%}
+  {%- assign img_parts = page.content | split: 'src="' -%}
+  {%- if img_parts.size > 1 -%}
+    {%- assign extracted_img = img_parts[1] | split: '"' | first -%}
+    {%- if extracted_img != '' -%}
+      {%- assign og_image = extracted_img | absolute_url -%}
+    {%- endif -%}
+  {%- endif -%}
+{%- endif -%}
+
+<title>{{ page_title }}</title>
+<meta name="description" content="{{ page_desc }}" />
+<link rel="canonical" href="{{ canonical_url }}" />
+{%- if page.url == '/404.html' %}
+<meta name="robots" content="noindex, follow" />
+{%- else %}
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+{%- endif %}
+
+<!-- RSS & AI Discovery -->
+<link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="{{ '/feed.xml' | absolute_url }}" />
+<link rel="alternate" type="text/plain" title="LLMs Index" href="{{ '/llms.txt' | absolute_url }}" />
+
+<!-- Open Graph -->
+<meta property="og:site_name" content="{{ site.title }}" />
+<meta property="og:title" content="{{ page.title | default: site.title }}" />
+<meta property="og:description" content="{{ page_desc }}" />
+<meta property="og:url" content="{{ canonical_url }}" />
+<meta property="og:image" content="{{ og_image }}" />
+{%- if page.layout == 'post' %}
+<meta property="og:type" content="article" />
+<meta property="article:published_time" content="{{ page.date | date_to_xmlschema }}" />
+<meta property="article:modified_time" content="{{ page.last_modified_at | default: page.date | date_to_xmlschema }}" />
+<meta property="article:author" content="{{ site.title }}" />
+{%- for tag in page.tags %}
+<meta property="article:tag" content="{{ tag }}" />
+{%- endfor %}
+{%- else %}
+<meta property="og:type" content="website" />
+{%- endif %}
+
+<!-- Twitter / X Cards -->
+<meta name="twitter:card" content="summary" />
+<meta name="twitter:title" content="{{ page.title | default: site.title }}" />
+<meta name="twitter:description" content="{{ page_desc }}" />
+<meta name="twitter:image" content="{{ og_image }}" />
+
+<!-- Structured Data (JSON-LD) -->
+{%- if page.layout == 'post' %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BlogPosting",
+      "@id": "{{ canonical_url }}#article",
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "{{ canonical_url }}"
+      },
+      "headline": {{ page.title | jsonify }},
+      "description": {{ page_desc | jsonify }},
+      "image": {{ og_image | jsonify }},
+      "datePublished": "{{ page.date | date_to_xmlschema }}",
+      "dateModified": "{{ page.last_modified_at | default: page.date | date_to_xmlschema }}",
+      "wordCount": {{ page.content | strip_html | number_of_words }},
+      "inLanguage": "en",
+      {%- if page.tags and page.tags.size > 0 %}
+      "keywords": {{ page.tags | jsonify }},
+      {%- endif %}
+      "author": {
+        "@type": "Person",
+        "name": {{ site.title | jsonify }},
+        "url": "{{ '/me/' | absolute_url }}"
+      },
+      "publisher": {
+        "@type": "Person",
+        "name": {{ site.title | jsonify }},
+        "url": "{{ '/' | absolute_url }}"
+      }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "{{ '/' | absolute_url }}"
+        },
+        {
+          "@type": "ListItem",
+          "position": 2,
+          "name": {{ page.title | jsonify }},
+          "item": "{{ canonical_url }}"
+        }
+      ]
+    }
+  ]
+}
+</script>
+{%- else %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "{{ '/' | absolute_url }}#website",
+      "url": "{{ '/' | absolute_url }}",
+      "name": {{ site.title | jsonify }},
+      "description": {{ site.description | jsonify }},
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "{{ '/me/' | absolute_url }}#person"
+      }
+    },
+    {
+      "@type": "Person",
+      "@id": "{{ '/me/' | absolute_url }}#person",
+      "name": {{ site.title | jsonify }},
+      "url": "{{ '/me/' | absolute_url }}",
+      "image": "{{ '/assets/images/avatar.jpg' | absolute_url }}"
+    }
+  ]
+}
+</script>
+{%- endif %}
+
+<!-- Speculation Rules API -->
+<script type="speculationrules">
+{
+  "prefetch": [
+    {
+      "where": {
+        "and": [
+          { "href_matches": "/*" },
+          { "not": { "href_matches": "/admin/*" } },
+          { "not": { "href_matches": "/feed.xml" } }
+        ]
+      },
+      "eagerness": "moderate"
+    }
+  ]
+}
+</script>
+
+<script>
+  function applySavedTheme() {
+    try {
+      var saved = localStorage.getItem('theme');
+      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
+    } catch (e) {}
+  }
+  applySavedTheme();
+  window.addEventListener('pageshow', applySavedTheme);
+</script>
+<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ site.time | date: '%s' }}" />
