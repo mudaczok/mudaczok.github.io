@@ -11,17 +11,28 @@
         width: 100%;
         border-radius: 8px;
         overflow: hidden;
-        background: #ffffff;
-        color: #18181b;
-        margin-top: 4px;
+        background: #ffffff !important;
+        color: #18181b !important;
+        border: 1px solid #d4d4d8;
+        margin-top: 6px;
+        display: flex;
+        flex-direction: column;
       }
       .tui-custom-wrap .toastui-editor-defaultUI {
-        border-color: #d4d4d8;
+        border: none !important;
+        background: #ffffff !important;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      }
+      .tui-custom-wrap .toastui-editor-ww-container,
+      .tui-custom-wrap .toastui-editor-md-container,
+      .tui-custom-wrap .ProseMirror {
+        background: #ffffff !important;
+        color: #18181b !important;
       }
       .tui-custom-wrap .toastui-editor-contents {
         font-size: 16px;
         line-height: 1.65;
+        color: #18181b !important;
       }
       .tui-custom-toolbar-btn {
         display: inline-flex;
@@ -47,24 +58,26 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        padding: 6px 12px;
-        background: #f9fafb;
-        border-top: 1px solid #e5e7eb;
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 8px 12px;
+        background: #f4f4f5;
+        border-top: 1px solid #e4e4e7;
         font-size: 12px;
-        color: #6b7280;
+        color: #52525b;
       }
       .tui-media-picker-btn {
-        padding: 3px 10px;
+        padding: 4px 12px;
         border-radius: 6px;
         border: 1px solid #d4d4d8;
         background: #ffffff;
         color: #18181b;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
       }
       .tui-media-picker-btn:hover {
-        background: #f4f4f5;
+        background: #e4e4e7;
       }
     </style>
   </head>
@@ -139,7 +152,6 @@
           var hostWrapper = textarea.parentElement;
           if (!hostWrapper) return;
 
-          // Скрываем стандартное текстовое поле и его шапку, но оставляем в DOM для Sveltia CMS
           textarea.style.display = 'none';
           var siblingToolbar = hostWrapper.querySelector('[role="toolbar"]');
           if (siblingToolbar) siblingToolbar.style.display = 'none';
@@ -153,7 +165,7 @@
           var footerBar = document.createElement('div');
           footerBar.className = 'tui-editor-footer-bar';
           var statsEl = document.createElement('span');
-          statsEl.textContent = 'Слов: 0 · Символов: 0';
+          statsEl.textContent = 'Строк: 0 · Слов: 0 · Символов: 0';
           footerBar.appendChild(statsEl);
 
           var fullscreenBtn = document.createElement('button');
@@ -170,9 +182,11 @@
           var editorInstance = null;
 
           function updateStats(mdText) {
-            var clean = (mdText || '').trim();
+            var raw = mdText || '';
+            var clean = raw.trim();
+            var lines = clean ? raw.split(/\r\n|\r|\n/).length : 0;
             var words = clean ? clean.split(/\s+/).length : 0;
-            statsEl.textContent = 'Слов: ' + words + ' · Символов: ' + clean.length;
+            statsEl.textContent = 'Строк: ' + lines + ' · Слов: ' + words + ' · Символов: ' + clean.length;
           }
 
           function insertRawHtmlBlock(htmlSnippet) {
@@ -257,7 +271,8 @@
             if (isFullscreen) {
               container.style.position = 'fixed';
               container.style.inset = '12px';
-              container.style.zIndex = '9999';
+              container.style.zIndex = '99999';
+              container.style.marginTop = '0';
               container.style.boxShadow = '0 25px 50px -12px rgba(0,0,0,0.45)';
               editorInstance.setHeight('calc(100vh - 64px)');
               fullscreenBtn.textContent = '✕ Свернуть';
@@ -265,6 +280,7 @@
               container.style.position = '';
               container.style.inset = '';
               container.style.zIndex = '';
+              container.style.marginTop = '6px';
               container.style.boxShadow = '';
               editorInstance.setHeight('520px');
               fullscreenBtn.textContent = '⛶ На весь экран';
@@ -273,13 +289,17 @@
         }
 
         function scanForMarkdownFields() {
-          document.querySelectorAll('section[data-key="body"] textarea, [data-field="body"] textarea').forEach(enhanceBodyTextarea);
-          // Фолбэк, если Sveltia использует другую обёртку для markdown-поля
-          document.querySelectorAll('textarea').forEach(function (ta) {
-            var section = ta.closest('section');
-            if (section && section.getAttribute('data-widget') === 'markdown') {
-              enhanceBodyTextarea(ta);
-            }
+          document.querySelectorAll('section').forEach(function (section) {
+            var headerText = (section.querySelector('header, h3, label')?.textContent || '').trim();
+            var isTargetField =
+              section.getAttribute('data-key') === 'body' ||
+              section.getAttribute('data-widget') === 'markdown' ||
+              headerText.indexOf('Текст записи') !== -1 ||
+              headerText.indexOf('Содержимое') !== -1;
+
+            if (!isTargetField) return;
+            var ta = section.querySelector('textarea');
+            if (ta) enhanceBodyTextarea(ta);
           });
         }
 
