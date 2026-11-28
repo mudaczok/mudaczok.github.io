@@ -30,8 +30,8 @@
 
 <!-- Favicons & App Icons -->
 <link rel="icon" type="image/svg+xml" href="{{ '/assets/images/favicon.svg' | relative_url }}" />
-<link rel="icon" type="image/png" sizes="512x512" href="{{ '/assets/images/favicon.png' | relative_url }}" />
-<link rel="apple-touch-icon" sizes="180x180" href="{{ '/assets/images/favicon.png' | relative_url }}" />
+<link rel="icon" type="image/webp" href="{{ '/assets/images/favicon.webp' | relative_url }}" />
+<link rel="apple-touch-icon" href="{{ '/assets/images/favicon.webp' | relative_url }}" />
 
 <!-- RSS & AI Discovery -->
 <link rel="alternate" type="application/atom+xml" title="{{ site.title }}" href="{{ '/feed.xml' | absolute_url }}" />
@@ -125,51 +125,4 @@
       "@id": "{{ '/' | absolute_url }}#website",
       "url": "{{ '/' | absolute_url }}",
       "name": {{ site.title | jsonify }},
-      "description": {{ site.description | jsonify }},
-      "inLanguage": "en",
-      "publisher": {
-        "@id": "{{ '/me/' | absolute_url }}#person"
-      }
-    },
-    {
-      "@type": "Person",
-      "@id": "{{ '/me/' | absolute_url }}#person",
-      "name": {{ site.title | jsonify }},
-      "url": "{{ '/me/' | absolute_url }}",
-      "image": "{{ '/assets/images/avatar.jpg' | absolute_url }}"
-    }
-  ]
-}
-</script>
-{%- endif %}
-
-<!-- Speculation Rules API -->
-<script type="speculationrules">
-{
-  "prefetch": [
-    {
-      "where": {
-        "and": [
-          { "href_matches": "/*" },
-          { "not": { "href_matches": "/admin/*" } },
-          { "not": { "href_matches": "/feed.xml" } }
-        ]
-      },
-      "eagerness": "moderate"
-    }
-  ]
-}
-</script>
-
-<script>
-  function applySavedTheme() {
-    try {
-      var saved = localStorage.getItem('theme');
-      var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.setAttribute('data-theme', saved || (prefersDark ? 'dark' : 'light'));
-    } catch (e) {}
-  }
-  applySavedTheme();
-  window.addEventListener('pageshow', applySavedTheme);
-</script>
-<link rel="stylesheet" href="{{ '/assets/css/style.css' | relative_url }}?v={{ site.time | date: '%s' }}" />
+      "description": {{ site
