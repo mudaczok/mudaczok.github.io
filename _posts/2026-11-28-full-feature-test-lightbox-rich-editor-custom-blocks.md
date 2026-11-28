@@ -64,6 +64,6 @@ verifyBlogSetup();
 
 Finally, an embedded privacy-enhanced YouTube player (`youtube-nocookie.com`) to verify 16:9 aspect ratio scaling on mobile and desktop screens:
 
-<iframe width="560" height="315" src="https://www.youtube.com/embed/ozjCAazp4Bo?si=Pqaanv1Sg38j4Kmo" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/ozjCAazp4Bo" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>
 
 > "Simplicity is about subtracting the obvious and adding the meaningful."
