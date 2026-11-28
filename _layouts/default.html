@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     {%- assign page_title = site.title -%}
     {%- if page.title -%}
       {%- capture page_title -%}{{ page.title }} — {{ site.title }}{%- endcapture -%}
@@ -442,7 +442,6 @@
           if (!contentArea || contentArea.dataset.enhanced === '1') return;
           contentArea.dataset.enhanced = '1';
 
-          // Lazy-load content images for better Core Web Vitals (LCP/CLS)
           contentArea.querySelectorAll('img').forEach(function (img) {
             if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
             if (!img.hasAttribute('decoding')) img.setAttribute('decoding', 'async');
