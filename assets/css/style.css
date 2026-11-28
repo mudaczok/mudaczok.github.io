@@ -123,7 +123,10 @@ body {
   max-width: 1020px;
   width: 100%;
   margin: 0 auto;
-  padding: 2rem 1.25rem 3rem;
+  padding: calc(2rem + env(safe-area-inset-top, 0px))
+           calc(1.25rem + env(safe-area-inset-right, 0px))
+           calc(3rem + env(safe-area-inset-bottom, 0px))
+           calc(1.25rem + env(safe-area-inset-left, 0px));
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -1093,7 +1096,10 @@ body {
 
 @media (max-width: 600px) {
   .wrapper {
-    padding: 1rem 0.85rem 2rem;
+    padding: calc(1rem + env(safe-area-inset-top, 0px))
+             calc(0.85rem + env(safe-area-inset-right, 0px))
+             calc(2rem + env(safe-area-inset-bottom, 0px))
+             calc(0.85rem + env(safe-area-inset-left, 0px));
   }
 
   .card-header {
@@ -1139,4 +1145,21 @@ body {
     font-size: 3.25rem;
   }
 
-  .post-title
+  .post-title, .page-card h1 {
+    font-size: 1.5rem;
+  }
+
+  .post-nav {
+    grid-template-columns: 1fr;
+  }
+
+  .post-nav-btn.next {
+    text-align: left;
+  }
+
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+}
