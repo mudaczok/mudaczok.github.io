@@ -1,6 +1,6 @@
 ---
 title: 'Full Feature Test: Lightbox, Rich Editor & Custom Blocks'
-published: true
+published: false
 date: 2026-11-28 16:25:00 +01:00
 tags:
   - web
