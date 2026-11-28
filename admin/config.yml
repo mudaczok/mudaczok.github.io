@@ -54,19 +54,6 @@ collections:
         widget: "markdown"
         mode: "rich_text"
         minimal: false
-        buttons:
-          - bold
-          - italic
-          - underline
-          - strikethrough
-          - code
-          - link
-          - heading-two
-          - heading-three
-          - bulleted-list
-          - numbered-list
-          - task-list
-          - quote
 
   - name: "pages"
     label: "Страницы"
