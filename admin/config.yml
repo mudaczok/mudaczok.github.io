@@ -27,12 +27,26 @@ collections:
     folder: "_posts"
     create: true
     slug: "{{year}}-{{month}}-{{day}}-{{slug}}"
-    summary: "{{date | date('DD.MM.YYYY')}} — {{title}}"
-    sortable_fields: ["date", "title"]
+    summary: "{{date | date('DD.MM.YYYY')}} — {{title}}{% if not published %} [ЧЕРНОВИК]{% endif %}"
+    sortable_fields: ["date", "title", "published"]
     fields:
       - { label: "Заголовок", name: "title", widget: "string" }
+      - { label: "Опубликовано", name: "published", widget: "boolean", default: true, hint: "Выключите, чтобы сохранить запись как черновик — она останется в админке, но не появится на сайте, в RSS и поиске." }
       - { label: "Дата и время", name: "date", widget: "datetime", default: "{{now}}", format: "YYYY-MM-DD HH:mm:ss Z", date_format: "DD.MM.YYYY", time_format: "HH:mm" }
-      - { label: "Теги", name: "tags", widget: "list", required: false, hint: "Вводите теги через запятую или по одному" }
+      - label: "Теги"
+        name: "tags"
+        widget: "select"
+        multiple: true
+        create: true
+        required: false
+        options:
+          - "ai"
+          - "experiments"
+          - "thoughts"
+          - "notes"
+          - "web"
+          - "dev"
+        hint: "Выберите из популярных тегов или введите свой и нажмите Enter (лучше строчными буквами)."
       - { label: "Краткое описание (анонс)", name: "excerpt", widget: "text", required: false, hint: "Необязательно: пойдёт в карточку поста на главной, в соцсети и Google. Если оставить пустым — возьмётся начало статьи." }
       - { label: "Обложка поста (превью)", name: "image", widget: "image", required: false, hint: "Рекомендуемый размер: 1200×630 px (соотношение 1.91:1) или квадрат 1200×1200 px, до 5 МБ (автоматически сожмётся в WebP). Необязательно: подставится в превью ссылки в Telegram и X." }
       - label: "Текст записи"
