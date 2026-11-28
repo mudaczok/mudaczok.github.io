@@ -5,311 +5,140 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>Content Manager</title>
-    <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css" />
-    <style>
-      .tui-custom-wrap {
-        width: 100%;
-        border-radius: 8px;
-        overflow: hidden;
-        background: #ffffff !important;
-        color: #18181b !important;
-        border: 1px solid #d4d4d8;
-        margin-top: 6px;
-        display: flex;
-        flex-direction: column;
-      }
-      .tui-custom-wrap .toastui-editor-defaultUI {
-        border: none !important;
-        background: #ffffff !important;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      }
-      .tui-custom-wrap .toastui-editor-ww-container,
-      .tui-custom-wrap .toastui-editor-md-container,
-      .tui-custom-wrap .ProseMirror {
-        background: #ffffff !important;
-        color: #18181b !important;
-      }
-      .tui-custom-wrap .toastui-editor-contents {
-        font-size: 16px;
-        line-height: 1.65;
-        color: #18181b !important;
-      }
-      .tui-custom-toolbar-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 32px;
-        height: 32px;
-        margin: 0 2px;
-        padding: 0;
-        border: 1px solid transparent;
-        border-radius: 4px;
-        background: transparent;
-        color: #333;
-        font-size: 15px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .tui-custom-toolbar-btn:hover {
-        background: #f3f4f6;
-        border-color: #e5e7eb;
-      }
-      .tui-editor-footer-bar {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-        padding: 8px 12px;
-        background: #f4f4f5;
-        border-top: 1px solid #e4e4e7;
-        font-size: 12px;
-        color: #52525b;
-      }
-      .tui-media-picker-btn {
-        padding: 4px 12px;
-        border-radius: 6px;
-        border: 1px solid #d4d4d8;
-        background: #ffffff;
-        color: #18181b;
-        font-size: 12px;
-        font-weight: 600;
-        cursor: pointer;
-      }
-      .tui-media-picker-btn:hover {
-        background: #e4e4e7;
-      }
-    </style>
   </head>
   <body>
     <script src="sveltia-cms.js"></script>
-    <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
     <script>
       (function () {
-        if (window.CMS) {
-          CMS.registerPreviewStyle('/assets/css/style.css');
-          CMS.registerPreviewStyle(
-            'body { padding: 1.5rem; background: var(--surface); color: var(--text); max-width: 720px; margin: 0 auto; }',
-            { raw: true }
-          );
-        }
+        if (!window.CMS) return;
 
-        function applyRussianTooltips(rootEl) {
-          var tooltips = {
-            'heading': 'Заголовок (H1–H6)',
-            'bold': 'Жирный текст (Ctrl+B)',
-            'italic': 'Курсив (Ctrl+I)',
-            'strike': 'Зачёркнутый текст',
-            'hr': 'Горизонтальный разделитель',
-            'quote': 'Цитата',
-            'ul': 'Маркированный список',
-            'ol': 'Нумерованный список',
-            'task': 'Список задач (чек-лист)',
-            'indent': 'Увеличить отступ',
-            'outdent': 'Уменьшить отступ',
-            'table': 'Вставить таблицу',
-            'image': 'Вставить картинку по ссылке или с диска',
-            'link': 'Вставить ссылку (Ctrl+K)',
-            'code': 'Строчный код',
-            'codeblock': 'Блок кода с подсветкой',
-            'scrollSync': 'Синхронизация прокрутки'
-          };
+        CMS.registerPreviewStyle('/assets/css/style.css');
+        CMS.registerPreviewStyle(
+          'body { padding: 1.5rem; background: var(--surface); color: var(--text); max-width: 720px; margin: 0 auto; }',
+          { raw: true }
+        );
 
-          rootEl.querySelectorAll('.toastui-editor-toolbar-icons, [data-tooltip]').forEach(function (btn) {
-            var key = '';
-            btn.classList.forEach(function (cls) {
-              if (tooltips[cls]) key = cls;
-            });
-            if (key && tooltips[key]) {
-              btn.setAttribute('title', tooltips[key]);
-              btn.setAttribute('aria-label', tooltips[key]);
-            }
-          });
-        }
-
-        function createCustomButton(iconText, tooltipText, onClick) {
-          var button = document.createElement('button');
-          button.type = 'button';
-          button.className = 'tui-custom-toolbar-btn';
-          button.textContent = iconText;
-          button.title = tooltipText;
-          button.setAttribute('aria-label', tooltipText);
-          button.addEventListener('click', onClick);
-          return button;
-        }
-
-        function syncTextarea(textarea, value) {
-          var setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value').set;
-          setter.call(textarea, value);
-          textarea.dispatchEvent(new Event('input', { bubbles: true }));
-          textarea.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-
-        function enhanceBodyTextarea(textarea) {
-          if (!window.toastui || textarea.dataset.tuiEnhanced === '1') return;
-          textarea.dataset.tuiEnhanced = '1';
-
-          var hostWrapper = textarea.parentElement;
-          if (!hostWrapper) return;
-
-          textarea.style.display = 'none';
-          var siblingToolbar = hostWrapper.querySelector('[role="toolbar"]');
-          if (siblingToolbar) siblingToolbar.style.display = 'none';
-
-          var container = document.createElement('div');
-          container.className = 'tui-custom-wrap';
-
-          var editorHost = document.createElement('div');
-          container.appendChild(editorHost);
-
-          var footerBar = document.createElement('div');
-          footerBar.className = 'tui-editor-footer-bar';
-          var statsEl = document.createElement('span');
-          statsEl.textContent = 'Строк: 0 · Слов: 0 · Символов: 0';
-          footerBar.appendChild(statsEl);
-
-          var fullscreenBtn = document.createElement('button');
-          fullscreenBtn.type = 'button';
-          fullscreenBtn.className = 'tui-media-picker-btn';
-          fullscreenBtn.textContent = '⛶ На весь экран';
-          fullscreenBtn.title = 'Развернуть или свернуть окно редактора';
-          footerBar.appendChild(fullscreenBtn);
-          container.appendChild(footerBar);
-
-          hostWrapper.insertBefore(container, textarea);
-
-          var isFullscreen = false;
-          var editorInstance = null;
-
-          function updateStats(mdText) {
-            var raw = mdText || '';
-            var clean = raw.trim();
-            var lines = clean ? raw.split(/\r\n|\r|\n/).length : 0;
-            var words = clean ? clean.split(/\s+/).length : 0;
-            statsEl.textContent = 'Строк: ' + lines + ' · Слов: ' + words + ' · Символов: ' + clean.length;
-          }
-
-          function insertRawHtmlBlock(htmlSnippet) {
-            if (!editorInstance) return;
-            var currentMd = editorInstance.getMarkdown();
-            var nextMd = (currentMd ? currentMd + '\n\n' : '') + htmlSnippet + '\n\n';
-            editorInstance.setMarkdown(nextMd, false);
-            syncTextarea(textarea, nextMd);
-            updateStats(nextMd);
-          }
-
-          var calloutBtn = createCustomButton('💡', 'Вставить выноску (Примечание / Совет / Важно)', function () {
-            var typeInput = window.prompt('Тип выноски: note (Примечание), tip (Совет) или warning (Важно)', 'note');
-            if (typeInput === null) return;
-            var type = ['note', 'tip', 'warning'].indexOf(typeInput.trim().toLowerCase()) !== -1
-              ? typeInput.trim().toLowerCase()
-              : 'note';
-            var title = window.prompt('Заголовок выноски:', type === 'tip' ? 'Совет' : (type === 'warning' ? 'Важно' : 'Примечание'));
-            if (title === null) return;
-            var text = window.prompt('Текст внутри выноски:', '');
-            if (text === null) return;
-
-            var safeTitle = title.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            var safeText = text.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-            insertRawHtmlBlock('<div class="callout callout-' + type + '"><strong>' + safeTitle + '</strong><p>' + safeText + '</p></div>');
-          });
-
-          var spoilerBtn = createCustomButton('👁', 'Вставить спойлер (скрытый текст под кнопкой)', function () {
-            var summary = window.prompt('Текст на кнопке спойлера:', 'Нажмите, чтобы раскрыть');
-            if (summary === null) return;
-            var body = window.prompt('Скрытый текст внутри спойлера:', '');
-            if (body === null) return;
-
-            var safeSummary = summary.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            var safeBody = body.replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
-            insertRawHtmlBlock('<details class="post-spoiler"><summary>' + safeSummary + '</summary><div class="spoiler-body">' + safeBody + '</div></details>');
-          });
-
-          var youtubeBtn = createCustomButton('▶', 'Вставить видео с YouTube по ссылке', function () {
-            var url = window.prompt('Вставьте ссылку на видео YouTube:', '');
-            if (!url) return;
-            var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-            var m = url.trim().match(reg);
-            var id = m ? m[1] : url.trim();
-            if (!id) return;
-            insertRawHtmlBlock('<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>');
-          });
-
-          editorInstance = new toastui.Editor({
-            el: editorHost,
-            height: '520px',
-            initialEditType: 'wysiwyg',
-            previewStyle: 'tab',
-            initialValue: textarea.value || '',
-            usageStatistics: false,
-            toolbarItems: [
-              ['heading', 'bold', 'italic', 'strike'],
-              ['hr', 'quote'],
-              ['ul', 'ol', 'task', 'indent', 'outdent'],
-              ['table', 'image', 'link'],
-              ['code', 'codeblock'],
-              [
-                { el: calloutBtn, name: 'callout', tooltip: 'Вставить выноску (Примечание / Совет / Важно)' },
-                { el: spoilerBtn, name: 'spoiler', tooltip: 'Вставить спойлер (скрытый текст)' },
-                { el: youtubeBtn, name: 'youtube', tooltip: 'Вставить видео YouTube' }
+        CMS.registerEditorComponent({
+          id: 'callout',
+          label: 'Выноска (Примечание)',
+          fields: [
+            {
+              name: 'type',
+              label: 'Тип блока',
+              widget: 'select',
+              default: 'note',
+              options: [
+                { label: 'Примечание (Note)', value: 'note' },
+                { label: 'Совет (Tip)', value: 'tip' },
+                { label: 'Важно (Warning)', value: 'warning' }
               ]
-            ],
-            events: {
-              change: function () {
-                var md = editorInstance.getMarkdown();
-                syncTextarea(textarea, md);
-                updateStats(md);
-              }
+            },
+            {
+              name: 'title',
+              label: 'Заголовок выноски',
+              widget: 'string',
+              default: 'Note'
+            },
+            {
+              name: 'text',
+              label: 'Текст',
+              widget: 'text'
             }
-          });
-
-          applyRussianTooltips(container);
-          updateStats(textarea.value || '');
-
-          fullscreenBtn.addEventListener('click', function () {
-            isFullscreen = !isFullscreen;
-            if (isFullscreen) {
-              container.style.position = 'fixed';
-              container.style.inset = '12px';
-              container.style.zIndex = '99999';
-              container.style.marginTop = '0';
-              container.style.boxShadow = '0 25px 50px -12px rgba(0,0,0,0.45)';
-              editorInstance.setHeight('calc(100vh - 64px)');
-              fullscreenBtn.textContent = '✕ Свернуть';
-            } else {
-              container.style.position = '';
-              container.style.inset = '';
-              container.style.zIndex = '';
-              container.style.marginTop = '6px';
-              container.style.boxShadow = '';
-              editorInstance.setHeight('520px');
-              fullscreenBtn.textContent = '⛶ На весь экран';
-            }
-          });
-        }
-
-        function scanForMarkdownFields() {
-          document.querySelectorAll('section').forEach(function (section) {
-            var headerText = (section.querySelector('header, h3, label')?.textContent || '').trim();
-            var isTargetField =
-              section.getAttribute('data-key') === 'body' ||
-              section.getAttribute('data-widget') === 'markdown' ||
-              headerText.indexOf('Текст записи') !== -1 ||
-              headerText.indexOf('Содержимое') !== -1;
-
-            if (!isTargetField) return;
-            var ta = section.querySelector('textarea');
-            if (ta) enhanceBodyTextarea(ta);
-          });
-        }
-
-        var observer = new MutationObserver(function () {
-          scanForMarkdownFields();
+          ],
+          pattern: /^<div class="callout callout-(\w+)"><strong>(.*?)<\/strong><p>(.*?)<\/p><\/div>$/s,
+          fromBlock: function (match) {
+            return {
+              type: match[1] || 'note',
+              title: match[2] || 'Note',
+              text: match[3] || ''
+            };
+          },
+          toBlock: function (data) {
+            var type = data.type || 'note';
+            var title = (data.title || 'Note').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var text = (data.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            return '<div class="callout callout-' + type + '"><strong>' + title + '</strong><p>' + text + '</p></div>';
+          },
+          toPreview: function (data) {
+            return (
+              '<div class="callout callout-' + (data.type || 'note') + '">' +
+                '<strong>' + (data.title || 'Note') + '</strong>' +
+                '<p>' + (data.text || '') + '</p>' +
+              '</div>'
+            );
+          }
         });
 
-        observer.observe(document.documentElement, {
-          childList: true,
-          subtree: true
+        CMS.registerEditorComponent({
+          id: 'spoiler',
+          label: 'Спойлер (Скрытый текст)',
+          fields: [
+            {
+              name: 'summary',
+              label: 'Заголовок кнопки',
+              widget: 'string',
+              default: 'Нажмите, чтобы раскрыть'
+            },
+            {
+              name: 'body',
+              label: 'Скрытый текст',
+              widget: 'text'
+            }
+          ],
+          pattern: /^<details class="post-spoiler"><summary>(.*?)<\/summary><div class="spoiler-body">(.*?)<\/div><\/details>$/s,
+          fromBlock: function (match) {
+            return {
+              summary: match[1] || 'Подробнее',
+              body: match[2] || ''
+            };
+          },
+          toBlock: function (data) {
+            var summary = (data.summary || 'Подробнее').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            var body = (data.body || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            return '<details class="post-spoiler"><summary>' + summary + '</summary><div class="spoiler-body">' + body + '</div></details>';
+          },
+          toPreview: function (data) {
+            return (
+              '<details class="post-spoiler" open>' +
+                '<summary>' + (data.summary || 'Подробнее') + '</summary>' +
+                '<div class="spoiler-body">' + (data.body || '') + '</div>' +
+              '</details>'
+            );
+          }
+        });
+
+        CMS.registerEditorComponent({
+          id: 'youtube',
+          label: 'Видео YouTube',
+          fields: [
+            {
+              name: 'url',
+              label: 'Ссылка на видео YouTube',
+              widget: 'string'
+            }
+          ],
+          pattern: /^<div class="video-embed"><iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/([a-zA-Z0-9_-]{11})" title="YouTube video" loading="lazy" allowfullscreen><\/iframe><\/div>$/,
+          fromBlock: function (match) {
+            return {
+              url: match[1] ? 'https://youtu.be/' + match[1] : ''
+            };
+          },
+          toBlock: function (data) {
+            var url = (data.url || '').trim();
+            var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            var m = url.match(reg);
+            var id = m ? m[1] : url;
+            if (!id) return '';
+            return '<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>';
+          },
+          toPreview: function (data) {
+            var url = (data.url || '').trim();
+            var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
+            var m = url.match(reg);
+            var id = m ? m[1] : url;
+            if (!id) return '<p>Вставьте ссылку на YouTube</p>';
+            return '<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" allowfullscreen></iframe></div>';
+          }
         });
       })();
     </script>
