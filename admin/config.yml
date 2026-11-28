@@ -49,11 +49,7 @@ collections:
         hint: "Выберите из популярных тегов или введите свой и нажмите Enter (лучше строчными буквами)."
       - { label: "Краткое описание (анонс)", name: "excerpt", widget: "text", required: false, hint: "Необязательно: пойдёт в карточку поста на главной, в соцсети и Google. Если оставить пустым — возьмётся начало статьи." }
       - { label: "Обложка поста (превью)", name: "image", widget: "image", required: false, hint: "Рекомендуемый размер: 1200×630 px (соотношение 1.91:1) или квадрат 1200×1200 px, до 5 МБ (автоматически сожмётся в WebP). Необязательно: подставится в превью ссылки в Telegram и X." }
-      - label: "Текст записи"
-        name: "body"
-        widget: "markdown"
-        mode: "rich_text"
-        minimal: false
+      - { label: "Текст записи", name: "body", widget: "rich_editor" }
 
   - name: "pages"
     label: "Страницы"
@@ -65,7 +61,7 @@ collections:
           - { label: "Шаблон", name: "layout", widget: "hidden", default: "page" }
           - { label: "Заголовок", name: "title", widget: "string" }
           - { label: "Постоянная ссылка", name: "permalink", widget: "hidden", default: "/me/" }
-          - { label: "Содержимое", name: "body", widget: "markdown", mode: "rich_text" }
+          - { label: "Содержимое", name: "body", widget: "rich_editor" }
 
       - name: "about"
         label: "О блоге (About site)"
@@ -74,4 +70,4 @@ collections:
           - { label: "Шаблон", name: "layout", widget: "hidden", default: "page" }
           - { label: "Заголовок", name: "title", widget: "string" }
           - { label: "Постоянная ссылка", name: "permalink", widget: "hidden", default: "/about/" }
-          - { label: "Содержимое", name: "body", widget: "markdown", mode: "rich_text" }
+          - { label: "Содержимое", name: "body", widget: "rich_editor" }
