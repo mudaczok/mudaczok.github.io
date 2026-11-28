@@ -477,6 +477,94 @@ body {
   border: 1px solid var(--border);
 }
 
+.zoomable-img {
+  cursor: zoom-in;
+  transition: opacity 0.15s ease;
+}
+
+.zoomable-img:hover {
+  opacity: 0.94;
+}
+
+/* Native <dialog> Lightbox */
+.lightbox-dialog {
+  border: none;
+  padding: 0;
+  margin: auto;
+  max-width: 94vw;
+  max-height: 92vh;
+  background: transparent;
+  overflow: visible;
+}
+
+.lightbox-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.lightbox-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+
+.lightbox-img {
+  display: block;
+  max-width: 92vw;
+  max-height: 82vh;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  background: var(--surface);
+}
+
+.lightbox-caption {
+  margin: 0.75rem 0 0;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  background: rgba(24, 24, 27, 0.85);
+  color: #f4f4f5;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  text-align: center;
+  max-width: 88vw;
+}
+
+.lightbox-caption[hidden] {
+  display: none;
+}
+
+.lightbox-close {
+  appearance: none;
+  -webkit-appearance: none;
+  position: fixed;
+  top: calc(1rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  z-index: 10;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(24, 24, 27, 0.85);
+  color: #ffffff;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.15s ease;
+}
+
+.lightbox-close:hover {
+  background: rgba(39, 39, 42, 0.95);
+}
+
 .post-content blockquote, .page-card blockquote {
   margin: 1.5rem 0;
   padding: 0.75rem 1rem;
