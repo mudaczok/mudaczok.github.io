@@ -12,6 +12,29 @@
       (function () {
         if (!window.CMS) return;
 
+        function escapeHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function sanitizeCalloutType(type) {
+          var allowed = ['note', 'tip', 'warning'];
+          var clean = String(type || '').trim().toLowerCase();
+          return allowed.indexOf(clean) !== -1 ? clean : 'note';
+        }
+
+        function extractYoutubeId(input) {
+          var val = String(input || '').trim();
+          if (/^[a-zA-Z0-9_-]{11}$/.test(val)) return val;
+          var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})(?:[?&#/]|$)/;
+          var match = val.match(reg);
+          return match && /^[a-zA-Z0-9_-]{11}$/.test(match[1]) ? match[1] : '';
+        }
+
         CMS.registerPreviewStyle('/assets/css/style.css');
         CMS.registerPreviewStyle(
           'body { padding: 1.5rem; background: var(--surface); color: var(--text); max-width: 720px; margin: 0 auto; }',
@@ -45,25 +68,28 @@
               widget: 'text'
             }
           ],
-          pattern: /^<div class="callout callout-(\w+)"><strong>(.*?)<\/strong><p>(.*?)<\/p><\/div>$/s,
+          pattern: /^<div class="callout callout-(note|tip|warning)"><strong>(.*?)<\/strong><p>(.*?)<\/p><\/div>$/s,
           fromBlock: function (match) {
             return {
-              type: match[1] || 'note',
+              type: sanitizeCalloutType(match[1]),
               title: match[2] || 'Note',
-              text: match[3] || ''
+              text: (match[3] || '').replace(/<br\s*\/?>/gi, '\n')
             };
           },
           toBlock: function (data) {
-            var type = data.type || 'note';
-            var title = (data.title || 'Note').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            var text = (data.text || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            var type = sanitizeCalloutType(data.type);
+            var title = escapeHtml(data.title || 'Note');
+            var text = escapeHtml(data.text || '').replace(/\r?\n/g, '<br>');
             return '<div class="callout callout-' + type + '"><strong>' + title + '</strong><p>' + text + '</p></div>';
           },
           toPreview: function (data) {
+            var type = sanitizeCalloutType(data.type);
+            var title = escapeHtml(data.title || 'Note');
+            var text = escapeHtml(data.text || '').replace(/\r?\n/g, '<br>');
             return (
-              '<div class="callout callout-' + (data.type || 'note') + '">' +
-                '<strong>' + (data.title || 'Note') + '</strong>' +
-                '<p>' + (data.text || '') + '</p>' +
+              '<div class="callout callout-' + type + '">' +
+                '<strong>' + title + '</strong>' +
+                '<p>' + text + '</p>' +
               '</div>'
             );
           }
@@ -89,19 +115,21 @@
           fromBlock: function (match) {
             return {
               summary: match[1] || 'Подробнее',
-              body: match[2] || ''
+              body: (match[2] || '').replace(/<br\s*\/?>/gi, '\n')
             };
           },
           toBlock: function (data) {
-            var summary = (data.summary || 'Подробнее').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            var body = (data.body || '').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+            var summary = escapeHtml(data.summary || 'Подробнее');
+            var body = escapeHtml(data.body || '').replace(/\r?\n/g, '<br>');
             return '<details class="post-spoiler"><summary>' + summary + '</summary><div class="spoiler-body">' + body + '</div></details>';
           },
           toPreview: function (data) {
+            var summary = escapeHtml(data.summary || 'Подробнее');
+            var body = escapeHtml(data.body || '').replace(/\r?\n/g, '<br>');
             return (
               '<details class="post-spoiler" open>' +
-                '<summary>' + (data.summary || 'Подробнее') + '</summary>' +
-                '<div class="spoiler-body">' + (data.body || '') + '</div>' +
+                '<summary>' + summary + '</summary>' +
+                '<div class="spoiler-body">' + body + '</div>' +
               '</details>'
             );
           }
@@ -113,30 +141,27 @@
           fields: [
             {
               name: 'url',
-              label: 'Ссылка на видео YouTube',
+              label: 'Ссылка на видео YouTube (или 11-значный ID)',
               widget: 'string'
             }
           ],
           pattern: /^<div class="video-embed"><iframe src="https:\/\/www\.youtube-nocookie\.com\/embed\/([a-zA-Z0-9_-]{11})" title="YouTube video" loading="lazy" allowfullscreen><\/iframe><\/div>$/,
           fromBlock: function (match) {
+            var id = extractYoutubeId(match[1]);
             return {
-              url: match[1] ? 'https://youtu.be/' + match[1] : ''
+              url: id ? 'https://youtu.be/' + id : ''
             };
           },
           toBlock: function (data) {
-            var url = (data.url || '').trim();
-            var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-            var m = url.match(reg);
-            var id = m ? m[1] : url;
+            var id = extractYoutubeId(data.url);
             if (!id) return '';
             return '<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" loading="lazy" allowfullscreen></iframe></div>';
           },
           toPreview: function (data) {
-            var url = (data.url || '').trim();
-            var reg = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/;
-            var m = url.match(reg);
-            var id = m ? m[1] : url;
-            if (!id) return '<p>Вставьте ссылку на YouTube</p>';
+            var id = extractYoutubeId(data.url);
+            if (!id) {
+              return '<p style="color:#d97706;">Укажите корректную ссылку на YouTube (например, https://youtu.be/dQw4w9WgXcQ)</p>';
+            }
             return '<div class="video-embed"><iframe src="https://www.youtube-nocookie.com/embed/' + id + '" title="YouTube video" allowfullscreen></iframe></div>';
           }
         });
