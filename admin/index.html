@@ -21,10 +21,14 @@
             .replace(/'/g, '&#39;');
         }
 
-        function sanitizeCalloutType(type) {
-          var allowed = ['note', 'tip', 'warning'];
-          var clean = String(type || '').trim().toLowerCase();
-          return allowed.indexOf(clean) !== -1 ? clean : 'note';
+        function decodeBasicEntities(str) {
+          return String(str || '')
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&lt;/g, '<')
+            .replace(/&gt;/g, '>')
+            .replace(/&amp;/g, '&');
         }
 
         function extractYoutubeId(input) {
@@ -35,65 +39,57 @@
           return match && /^[a-zA-Z0-9_-]{11}$/.test(match[1]) ? match[1] : '';
         }
 
+        function registerCalloutVariant(type, menuLabel, defaultTitle) {
+          CMS.registerEditorComponent({
+            id: 'callout-' + type,
+            label: menuLabel,
+            fields: [
+              {
+                name: 'title',
+                label: 'Заголовок блока',
+                widget: 'string',
+                default: defaultTitle
+              },
+              {
+                name: 'text',
+                label: 'Текст сообщения',
+                widget: 'text'
+              }
+            ],
+            pattern: new RegExp('^<div class="callout callout-' + type + '"><strong>(.*?)<\\/strong><p>(.*?)<\\/p><\\/div>$', 's'),
+            fromBlock: function (match) {
+              return {
+                title: decodeBasicEntities(match[1] || defaultTitle),
+                text: decodeBasicEntities(match[2] || '')
+              };
+            },
+            toBlock: function (data) {
+              var title = escapeHtml(data.title || defaultTitle);
+              var text = escapeHtml(data.text || '').replace(/\r?\n/g, '<br>');
+              return '<div class="callout callout-' + type + '"><strong>' + title + '</strong><p>' + text + '</p></div>';
+            },
+            toPreview: function (data) {
+              var title = escapeHtml(data.title || defaultTitle);
+              var text = escapeHtml(data.text || '').replace(/\r?\n/g, '<br>');
+              return (
+                '<div class="callout callout-' + type + '">' +
+                  '<strong>' + title + '</strong>' +
+                  '<p>' + text + '</p>' +
+                '</div>'
+              );
+            }
+          });
+        }
+
         CMS.registerPreviewStyle('/assets/css/style.css');
         CMS.registerPreviewStyle(
           'body { padding: 1.5rem; background: var(--surface); color: var(--text); max-width: 720px; margin: 0 auto; }',
           { raw: true }
         );
 
-        CMS.registerEditorComponent({
-          id: 'callout',
-          label: 'Выноска (Примечание)',
-          fields: [
-            {
-              name: 'type',
-              label: 'Тип блока',
-              widget: 'select',
-              default: 'note',
-              options: [
-                { label: 'Примечание (Note)', value: 'note' },
-                { label: 'Совет (Tip)', value: 'tip' },
-                { label: 'Важно (Warning)', value: 'warning' }
-              ]
-            },
-            {
-              name: 'title',
-              label: 'Заголовок выноски',
-              widget: 'string',
-              default: 'Note'
-            },
-            {
-              name: 'text',
-              label: 'Текст',
-              widget: 'text'
-            }
-          ],
-          pattern: /^<div class="callout callout-(note|tip|warning)"><strong>(.*?)<\/strong><p>(.*?)<\/p><\/div>$/s,
-          fromBlock: function (match) {
-            return {
-              type: sanitizeCalloutType(match[1]),
-              title: match[2] || 'Note',
-              text: (match[3] || '').replace(/<br\s*\/?>/gi, '\n')
-            };
-          },
-          toBlock: function (data) {
-            var type = sanitizeCalloutType(data.type);
-            var title = escapeHtml(data.title || 'Note');
-            var text = escapeHtml(data.text || '').replace(/\r?\n/g, '<br>');
-            return '<div class="callout callout-' + type + '"><strong>' + title + '</strong><p>' + text + '</p></div>';
-          },
-          toPreview: function (data) {
-            var type = sanitizeCalloutType(data.type);
-            var title = escapeHtml(data.title || 'Note');
-            var text = escapeHtml(data.text || '').replace(/\r?\n/g, '<br>');
-            return (
-              '<div class="callout callout-' + type + '">' +
-                '<strong>' + title + '</strong>' +
-                '<p>' + text + '</p>' +
-              '</div>'
-            );
-          }
-        });
+        registerCalloutVariant('note', 'Выноска: Примечание (Note)', 'Note');
+        registerCalloutVariant('tip', 'Выноска: Совет (Tip)', 'Pro Tip');
+        registerCalloutVariant('warning', 'Выноска: Важно (Warning)', 'Warning');
 
         CMS.registerEditorComponent({
           id: 'spoiler',
@@ -114,8 +110,8 @@
           pattern: /^<details class="post-spoiler"><summary>(.*?)<\/summary><div class="spoiler-body">(.*?)<\/div><\/details>$/s,
           fromBlock: function (match) {
             return {
-              summary: match[1] || 'Подробнее',
-              body: (match[2] || '').replace(/<br\s*\/?>/gi, '\n')
+              summary: decodeBasicEntities(match[1] || 'Подробнее'),
+              body: decodeBasicEntities(match[2] || '')
             };
           },
           toBlock: function (data) {
